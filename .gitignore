@@ -4,3 +4,13 @@
 *.jar
 *.war
 *.ear
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.env
+*.local.html
+

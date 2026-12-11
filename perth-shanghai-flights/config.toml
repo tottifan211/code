@@ -1,0 +1,126 @@
+# Perth (PER) -> Shanghai (PVG) -> Perth (PER) WA School Holidays Flight Monitor
+# Python 3.12 stdlib-only CLI configuration
+
+[route]
+origin = "PER"
+destination = "PVG"
+currency = "AUD"
+cabin = "economy"
+max_stops = 1
+max_leg_duration_minutes = 960  # Strictly <= 16 hours per leg (outbound & return)
+
+[scan]
+provider = "serpapi"
+verify_return_leg = true        # Verify return leg via departure_token (strictly <= 960 min & <= 1 stop)
+verify_top_k = 1                # Verify only the top 1 qualifying outbound candidate to save credits
+min_advance_days = 30           # Skip departures closer than 30 days
+max_advance_days = 330          # Google Flights bookable horizon (~11 months); yields ~12-16 calls/month
+max_credits_per_run = 20        # Hard safety cap per run (never exceeded even if misconfigured)
+dates_per_holiday = 1           # 1 core date pair per holiday per traveler group
+return_buffer_days = 1          # Aim to arrive back before school resumes
+timezone = "Australia/Perth"
+gl = "au"
+hl = "en"
+deep_search = false             # Fast & reliable standard search; set true only if needed
+request_timeout_seconds = 30
+database_path = "data/flights.db"
+
+[email]
+subject_prefix = "[PER-PVG 机票月报]"
+
+# 2大2小分拆出行组
+[[traveler_groups]]
+id = "mom_and_6yo"
+label = "妈妈 + 6岁娃 (1成人+1儿童)"
+adults = 1
+children = 1
+depart_offset_days = -7         # 比西澳公校假期提前 1 周出发（allow_early_depart = false 时自动归零）
+min_stay_nights = 18
+max_stay_nights = 21
+preferred_stay_nights = 20      # -7 + 20 = +13，与爸爸组 (-1 + 14 = +13) 可同日返程
+dates_per_holiday = 1
+
+[[traveler_groups]]
+id = "dad_and_11yo"
+label = "爸爸 + 11岁娃 (1成人+1儿童)"
+adults = 1
+children = 1
+depart_offset_days = -1         # 按西澳公校正常假期前一天（周五放学后）出发
+min_stay_nights = 10
+max_stay_nights = 14
+preferred_stay_nights = 14
+dates_per_holiday = 1
+
+# 西澳公校假期（2027–2028）
+# Summer 暑假避开圣诞/跨年高峰，仅查 1 月初且禁止提前出发 (allow_early_depart = false)
+[[holidays]]
+id = "summer_2027"
+name = "2027 Summer 暑假 (1月初)"
+season = "summer"
+year = 2027
+start_date = "2027-01-03"
+end_date = "2027-01-31"
+allow_early_depart = false
+
+[[holidays]]
+id = "autumn_2027"
+name = "2027 Autumn 秋假"
+season = "autumn"
+year = 2027
+start_date = "2027-04-10"
+end_date = "2027-04-26"
+allow_early_depart = true
+
+[[holidays]]
+id = "winter_2027"
+name = "2027 Winter 寒假"
+season = "winter"
+year = 2027
+start_date = "2027-07-03"
+end_date = "2027-07-18"
+allow_early_depart = true
+
+[[holidays]]
+id = "spring_2027"
+name = "2027 Spring 春假"
+season = "spring"
+year = 2027
+start_date = "2027-09-25"
+end_date = "2027-10-10"
+allow_early_depart = true
+
+[[holidays]]
+id = "summer_2028"
+name = "2028 Summer 暑假 (1月初)"
+season = "summer"
+year = 2028
+start_date = "2028-01-03"
+end_date = "2028-02-01"
+allow_early_depart = false
+
+[[holidays]]
+id = "autumn_2028"
+name = "2028 Autumn 秋假"
+season = "autumn"
+year = 2028
+start_date = "2028-04-08"
+end_date = "2028-04-23"
+allow_early_depart = true
+
+[[holidays]]
+id = "winter_2028"
+name = "2028 Winter 寒假"
+season = "winter"
+year = 2028
+start_date = "2028-07-01"
+end_date = "2028-07-16"
+allow_early_depart = true
+
+[[holidays]]
+id = "spring_2028"
+name = "2028 Spring 春假"
+season = "spring"
+year = 2028
+start_date = "2028-09-23"
+end_date = "2028-10-08"
+allow_early_depart = true

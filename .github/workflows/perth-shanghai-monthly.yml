@@ -1,0 +1,109 @@
+name: Perth-Shanghai Monthly Flight Monitor
+
+on:
+  schedule:
+    # 01:00 UTC = 09:00 AWST (Australia/Perth, UTC+8, no DST) on days 1-7 of every month.
+    # The CLI checks --only-first-tuesday in Australia/Perth and exits with 0 credits on other days.
+    - cron: "0 1 1-7 * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "运行模式：plan (0额度预览) / scan (实时扫描+发邮件) / email_only (0额度仅发最新月报)"
+        required: true
+        default: "plan"
+        type: choice
+        options:
+          - plan
+          - scan
+          - email_only
+      send_email:
+        description: "仅在 scan 模式下生效：扫描完成后发送中文 HTML 邮件"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: perth-shanghai-monthly-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: perth-shanghai-flights
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run offline unit tests (0 credits)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run monthly scheduled monitor (first Tuesday 09:00 AWST)
+        if: github.event_name == 'schedule'
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: |
+          python3 monitor.py scan --only-first-tuesday --email --trigger cron
+
+      - name: Run manual plan preview (0 credits)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'plan'
+        run: |
+          python3 monitor.py plan
+
+      - name: Run manual live scan
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'scan'
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ inputs.send_email }}" = "true" ]; then
+            EXTRA_ARGS="--email"
+          fi
+          python3 monitor.py scan --trigger workflow_dispatch $EXTRA_ARGS
+
+      - name: Run manual email_only (0 credits)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'email_only'
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: |
+          python3 monitor.py email_only
+
+      - name: Commit updated SQLite database for monthly trend tracking
+        working-directory: .
+        run: |
+          if [ -n "$(git status --porcelain perth-shanghai-flights/data/flights.db)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add perth-shanghai-flights/data/flights.db
+            PERTH_DATE="$(TZ='Australia/Perth' date +%Y-%m-%d)"
+            git commit -m "chore(perth-shanghai-flights): update monthly flight prices (${PERTH_DATE})"
+            git push
+          else
+            echo "No changes to perth-shanghai-flights/data/flights.db; skipping commit."
+          fi
