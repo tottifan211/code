@@ -14,6 +14,35 @@ class MailerConfigError(ValueError):
     """Raised when required SMTP environment variables are missing or invalid."""
 
 
+SMTP_PROVIDER_DEFAULTS: dict[str, tuple[str, int]] = {
+    "gmail.com": ("smtp.gmail.com", 587),
+    "googlemail.com": ("smtp.gmail.com", 587),
+    "outlook.com": ("smtp.office365.com", 587),
+    "hotmail.com": ("smtp.office365.com", 587),
+    "live.com": ("smtp.office365.com", 587),
+    "msn.com": ("smtp.office365.com", 587),
+    "qq.com": ("smtp.qq.com", 465),
+    "foxmail.com": ("smtp.qq.com", 465),
+    "163.com": ("smtp.163.com", 465),
+    "126.com": ("smtp.126.com", 465),
+    "icloud.com": ("smtp.mail.me.com", 587),
+    "me.com": ("smtp.mail.me.com", 587),
+    "mac.com": ("smtp.mail.me.com", 587),
+    "yahoo.com": ("smtp.mail.yahoo.com", 587),
+    "yahoo.com.au": ("smtp.mail.yahoo.com", 587),
+}
+
+
+def infer_smtp_defaults(email_address: str) -> tuple[str, int]:
+    """Infer (smtp_host, smtp_port) from an email address domain, falling back to Gmail STARTTLS."""
+    addr = email_address.strip().lower()
+    if "@" in addr:
+        domain = addr.rsplit("@", 1)[1]
+        if domain in SMTP_PROVIDER_DEFAULTS:
+            return SMTP_PROVIDER_DEFAULTS[domain]
+    return ("smtp.gmail.com", 587)
+
+
 @dataclass(frozen=True)
 class SmtpSettings:
     host: str
@@ -26,22 +55,20 @@ class SmtpSettings:
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "SmtpSettings":
         src = env if env is not None else os.environ
-        host = (src.get("SMTP_HOST") or "").strip()
-        port_raw = (src.get("SMTP_PORT") or "587").strip()
         user = (src.get("SMTP_USER") or "").strip()
         password = (src.get("SMTP_PASSWORD") or "").strip()
         email_from = (src.get("EMAIL_FROM") or user).strip()
         email_to_raw = (src.get("EMAIL_TO") or "").strip()
 
+        inferred_host, inferred_port = infer_smtp_defaults(user or email_from)
+        host = (src.get("SMTP_HOST") or "").strip() or inferred_host
+        port_raw = (src.get("SMTP_PORT") or "").strip() or str(inferred_port)
+
         missing: list[str] = []
-        if not host:
-            missing.append("SMTP_HOST")
         if not user:
             missing.append("SMTP_USER")
         if not password:
             missing.append("SMTP_PASSWORD")
-        if not email_from:
-            missing.append("EMAIL_FROM")
         if not email_to_raw:
             missing.append("EMAIL_TO")
 

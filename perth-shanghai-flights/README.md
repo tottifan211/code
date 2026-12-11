@@ -92,12 +92,12 @@ python3 monitor.py dashboard --host 127.0.0.1 --port 8000
 
 请在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中配置以下 Secrets：
 
-| Secret 名称 | 说明 | 示例 |
-| --- | --- | --- |
-| `SERPAPI_API_KEY` | SerpApi Private API Key | `...` |
-| `SMTP_HOST` | SMTP 服务器地址 | `smtp.gmail.com` / `smtp.qq.com` / `smtp.office365.com` |
-| `SMTP_PORT` | SMTP 端口（`587` 自动 STARTTLS，`465` 自动 SSL） | `587` |
-| `SMTP_USER` | SMTP 登录账号 | `you@gmail.com` |
-| `SMTP_PASSWORD` | SMTP 密码或应用专用密码 (App Password) | `xxxx xxxx xxxx xxxx` |
-| `EMAIL_FROM` | 发件人邮箱（留空则默认使用 `SMTP_USER`） | `you@gmail.com` |
-| `EMAIL_TO` | 收件人邮箱（支持英文逗号分隔多个地址） | `mom@example.com,dad@example.com` |
+| Secret 名称 | 是否必填 | 说明 | 示例 |
+| --- | --- | --- | --- |
+| `SERPAPI_API_KEY` | 必填 | SerpApi Private API Key | `...` |
+| `SMTP_USER` | 必填 | SMTP 登录邮箱账号 | `you@gmail.com` |
+| `SMTP_PASSWORD` | 必填 | SMTP 密码或应用专用密码 (App Password) | `xxxx xxxx xxxx xxxx` |
+| `EMAIL_TO` | 必填 | 收件人邮箱（支持英文逗号分隔多个地址） | `mom@example.com,dad@example.com` |
+| `SMTP_HOST` | 可选 | 留空时按 `SMTP_USER` 域名自动推断（Gmail `smtp.gmail.com`、Outlook `smtp.office365.com`、QQ `smtp.qq.com`、163 `smtp.163.com` 等） | `smtp.gmail.com` |
+| `SMTP_PORT` | 可选 | 留空时自动匹配默认端口（`587` STARTTLS / `465` SSL） | `587` |
+| `EMAIL_FROM` | 可选 | 留空时默认使用 `SMTP_USER` | `you@gmail.com` |

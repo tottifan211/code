@@ -205,6 +205,33 @@ class TestStorageReportAndMailer(unittest.TestCase):
         self.assertEqual(len(_FakeSMTP.sent_messages), 2)
         self.assertEqual(_FakeSMTP.sent_messages[1][2], "ssl")
 
+    def test_mailer_infers_host_port_from_minimal_secrets(self) -> None:
+        # Mirrors GitHub Secrets setup with only SMTP_USER, SMTP_PASSWORD, EMAIL_TO
+        gmail = SmtpSettings.from_env(
+            env={
+                "SMTP_HOST": "",
+                "SMTP_PORT": "",
+                "SMTP_USER": "tottifan211@gmail.com",
+                "SMTP_PASSWORD": "app-password",
+                "EMAIL_FROM": "",
+                "EMAIL_TO": "family@gmail.com",
+            }
+        )
+        self.assertEqual(gmail.host, "smtp.gmail.com")
+        self.assertEqual(gmail.port, 587)
+        self.assertEqual(gmail.email_from, "tottifan211@gmail.com")
+
+        qq = SmtpSettings.from_env(
+            env={
+                "SMTP_USER": "user@qq.com",
+                "SMTP_PASSWORD": "auth-code",
+                "EMAIL_TO": "family@qq.com",
+            }
+        )
+        self.assertEqual(qq.host, "smtp.qq.com")
+        self.assertEqual(qq.port, 465)
+        self.assertEqual(qq.email_from, "user@qq.com")
+
 
 if __name__ == "__main__":
     unittest.main()
